@@ -18,8 +18,7 @@
 ## 🎬 플레이 영상
 
 
-
- *** youtube 영상 넣기 ***
+https://youtu.be/4QmOsHLVdFk
 
 ---
 
