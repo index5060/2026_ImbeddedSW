@@ -47,7 +47,7 @@ class App:
 
 
 def main():
-    baudrate = 24_000_000
+    baudrate = 64_000_000           # 24MHz는 전송만 38ms라 느림. 화면이 깨지면 낮춤
     if len(sys.argv) > 1:
         baudrate = int(sys.argv[1])
     disp = init_display(baudrate)

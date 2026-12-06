@@ -1,7 +1,7 @@
 """Adafruit 1.3" TFT Bonnet의 화면과 버튼을 다룸"""
 
 
-def init_display(baudrate=24_000_000):
+def init_display(baudrate=64_000_000):
     # Pi에서만 있는 라이브러리라 함수 안에서 import함 (PC에서도 다른 파일을 불러올 수 있게)
     import board
     import digitalio

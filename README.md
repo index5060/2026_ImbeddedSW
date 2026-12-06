@@ -81,7 +81,7 @@ sudo apt install fonts-dejavu-core
 # 3. 가상환경 + 라이브러리
 python3 -m venv venv
 source venv/bin/activate
-pip install adafruit-blinka adafruit-circuitpython-rgb-display pillow
+pip install adafruit-blinka adafruit-circuitpython-rgb-display pillow numpy
 ```
 
 | 라이브러리 | 용도 |
@@ -89,14 +89,15 @@ pip install adafruit-blinka adafruit-circuitpython-rgb-display pillow
 | `Pillow` | 그림 불러오기, 회전, 합치기, 글자 그리기 |
 | `adafruit-blinka` | `board`, `digitalio`: GPIO 핀과 버튼 |
 | `adafruit-circuitpython-rgb-display` | ST7789 화면에 그림 전송 |
+| `numpy` | 화면 라이브러리가 그림을 화면 색 형식(RGB565)으로 바꿀 때 사용. **없으면 매우 느려짐** |
 
 ---
 
 ## ▶️ 실행과 조작
 
 ```bash
-python3 main.py            # 기본 SPI 24MHz
-python3 main.py 48000000   # SPI 속도 지정
+python3 main.py            # 기본 SPI 64MHz
+python3 main.py 48000000   # 화면이 깨지면 SPI 속도를 낮춰서 실행
 ```
 
 | 입력 | 메뉴 | 플레이 중 |
@@ -106,7 +107,15 @@ python3 main.py 48000000   # SPI 속도 지정
 | 조이스틱 ↑↓ / ←→ | 항목 이동 / 칼 고르기 | – |
 | 조이스틱 가운데 | 선택 | – |
 
-종료는 `Ctrl+C`. 
+종료는 `Ctrl+C`. 실행하는 동안 콘솔에 1초마다 FPS가 찍힌다.
+
+### FPS 개선 기록 (Raspberry Pi 4)
+
+| 단계 | FPS | 이유 |
+|---|---|---|
+| 처음 | 3.1 | numpy가 없어서 화면 색 변환을 픽셀마다 파이썬으로 처리함 |
+| numpy 설치 | 19 | 색 변환이 빨라짐 |
+| SPI 24MHz → 64MHz | **33** | 그림 한 장 전송 시간 38ms → 14ms |
 
 ---
 
