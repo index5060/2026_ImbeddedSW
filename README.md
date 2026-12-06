@@ -133,7 +133,30 @@ python3 main.py 48000000   # 화면이 깨지면 SPI 속도를 낮춰서 실행
 
 ## 🏗️ 구조
 
-*** flowchart 그림 ***
+```mermaid
+flowchart LR
+    main["main.py<br/>메인 loop"]
+    hw["hardware.py<br/>버튼 읽기"]
+    scenes["scenes.py<br/>전체 화면 관리"]
+    play["play.py<br/>게임 실행"]
+    ada["adafruit 화면 재생"]
+    fx["effects.py<br/>이펙트 구현"]
+    res["resources.py<br/>그림 및 폰트 준비"]
+    spi["SPI 전송"]
+
+    main --> hw
+    main --> scenes
+    scenes --> play
+    scenes --> ada
+    play --> fx
+    play --> res
+    ada --> spi
+
+    classDef sw fill:#dae8fc,stroke:#6c8ebf,color:#000
+    classDef hwc fill:#d5e8d4,stroke:#82b366,color:#000
+    class main,scenes,play,fx,res sw
+    class hw,ada,spi hwc
+```
 
 | 파일 | 하는 일 |
 |---|---|
