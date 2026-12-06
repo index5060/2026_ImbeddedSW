@@ -1,20 +1,8 @@
-"""Adafruit 1.3" TFT Bonnet 하드웨어: ST7789 디스플레이 + 버튼 2개 + 5방향 조이스틱."""
-
-# 버튼 이름 → GPIO 핀. 모두 누르면 LOW(False).
-# 조이스틱 방향 매핑은 Adafruit 예제 기준이라 실제 보드에서 확인 필요.
-BUTTON_PINS = {
-    "A": "D5",
-    "B": "D6",
-    "UP": "D17",
-    "DOWN": "D22",
-    "LEFT": "D27",
-    "RIGHT": "D23",
-    "CENTER": "D4",
-}
+"""Adafruit 1.3" TFT Bonnet의 화면과 버튼을 다룸"""
 
 
 def init_display(baudrate=24_000_000):
-    """ST7789 디스플레이 초기화 + 백라이트 켜기."""
+    # Pi에서만 있는 라이브러리라 함수 안에서 import함 (PC에서도 다른 파일을 불러올 수 있게)
     import board
     import digitalio
     from adafruit_rgb_display import st7789
@@ -28,9 +16,10 @@ def init_display(baudrate=24_000_000):
         width=240,
         height=240,
         x_offset=0,
-        y_offset=80,
+        y_offset=80,            # 칩 메모리는 240x320이라 보이는 영역이 80줄 밀려 있음
         rotation=180,
     )
+    # 백라이트를 켜지 않으면 화면이 계속 검게 보임
     backlight = digitalio.DigitalInOut(board.D26)
     backlight.switch_to_output()
     backlight.value = True
@@ -38,31 +27,39 @@ def init_display(baudrate=24_000_000):
 
 
 class Input:
-    """모든 버튼을 매 프레임 한 번 읽고, '방금 눌림'을 판별한다.
-
-    사용법:  inp.poll()  (프레임마다 한 번)
-             inp.pressed("A")  → 이번 프레임에 막 눌렸으면 True (꾹 눌러도 한 번만)
-             inp.held("A")     → 지금 눌려 있으면 True
-    """
-
     def __init__(self):
         import board
         import digitalio
 
+        # 조이스틱 방향은 Adafruit 예제 기준이라 실제 보드에서 확인 필요함
+        button_pins = {
+            "A": board.D5,
+            "B": board.D6,
+            "UP": board.D17,
+            "DOWN": board.D22,
+            "LEFT": board.D27,
+            "RIGHT": board.D23,
+            "CENTER": board.D4,
+        }
         self.pins = {}
-        for name, pin in BUTTON_PINS.items():
-            io = digitalio.DigitalInOut(getattr(board, pin))
+        self.now = {}
+        for name in button_pins:
+            io = digitalio.DigitalInOut(button_pins[name])
             io.direction = digitalio.Direction.INPUT
-            io.pull = digitalio.Pull.UP     # 보드 풀업이 없는 핀도 안전하게
+            io.pull = digitalio.Pull.UP
             self.pins[name] = io
-        self.now = {name: False for name in BUTTON_PINS}
+            self.now[name] = False
         self.prev = dict(self.now)
 
     def poll(self):
+        """프레임마다 한 번 호출해야 pressed()가 맞게 동작함"""
         self.prev = self.now
-        self.now = {name: not io.value for name, io in self.pins.items()}
+        self.now = {}
+        for name in self.pins:
+            self.now[name] = not self.pins[name].value    # 누르면 LOW(False)라서 뒤집음
 
     def pressed(self, name):
+        """꾹 누르고 있어도 처음 한 번만 True"""
         return self.now[name] and not self.prev[name]
 
     def held(self, name):

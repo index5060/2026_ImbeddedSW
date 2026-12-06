@@ -1,13 +1,11 @@
-"""메뉴화면 설정"""
+"""화면들. 모두 update(dt, inp)와 draw()를 가지고, 다른 화면으로 갈 때 update가 그 화면을 돌려줌"""
 from PIL import Image, ImageDraw
 
 from config import (BG_COLOR, GOLD, GRAY, KNIVES, RED, SCREEN_H, SCREEN_W, WHITE)
+from play import KnifeThrow, bake
 from resources import RotationCache, load_target_image, paste_center, scale, silhouette
 
 
-# =========================================================================
-# 메인 메뉴
-# =========================================================================
 class MenuScene:
     ITEMS = ["START", "HIGH SCORE", "KNIVES"]
     DECO_CENTER = (SCREEN_W // 2, 88)
@@ -16,8 +14,7 @@ class MenuScene:
         self.app = app
         self.cursor = cursor
         self.angle = 0.0
-        # 장식: 작은 과녁에 지금 고른 칼 3개가 꽂혀서 천천히 돔
-        # 게임과 똑같이 '한 장으로 합치기(bake) + 회전 캐시'를 써서 가볍게 그린다
+        # 장식용 작은 과녁. 게임과 같은 방식(bake + 회전 캐시)으로 가볍게 그림
         target = load_target_image("normal3.png", 70)
         knife = RotationCache(scale(app.knife(app.save.selected).img, 0.42))
         canvas = bake(target, 32, [(0, knife), (120, knife), (240, knife)])
@@ -59,27 +56,26 @@ class MenuScene:
         return frame
 
     def draw_deco(self, frame):
-        paste_center(frame, self.deco.get(self.angle), *self.DECO_CENTER)
+        cx, cy = self.DECO_CENTER
+        paste_center(frame, self.deco.get(self.angle), cx, cy)
 
 
-# =========================================================================
-# 게임 / 게임 오버
-# =========================================================================
 class GameScene:
     def __init__(self, app):
         self.app = app
-        self.game = Game(app)
+        self.game = KnifeThrow(app)
 
     def update(self, dt, inp):
-        if inp.pressed("B"):                       # 게임 중 B = 메뉴로 나가기
+        if inp.pressed("B"):
             return MenuScene(self.app)
         if inp.pressed("A"):
             self.game.throw()
         self.game.update(dt)
-        for knife_id in self.game.new_unlocks:            # 보스 처치 → 칼 해금 저장
+        # 해금은 게임이 아니라 저장 데이터가 관리해서 여기서 옮겨 담음
+        for knife_id in self.game.new_unlocks:
             self.app.save.unlock(knife_id)
         self.game.new_unlocks.clear()
-        if self.game.game_over:
+        if self.game.finished:
             new_best = self.app.save.submit_score(self.game.score)
             return GameOverScene(self.app, self.game.draw(show_fail=False), self.game.score, new_best,
                                  self.game.all_clear)
@@ -95,7 +91,7 @@ class GameOverScene:
         self.all_clear = all_clear
         self.score = score
         self.new_best = new_best
-        # 마지막 게임 화면을 어둡게 깔고 그 위에 결과 표시
+        # 마지막 게임 화면을 어둡게 깔아서 결과 글자가 잘 보이게 함
         self.bg = Image.blend(last_frame, Image.new("RGB", last_frame.size, (0, 0, 0)), 0.6)
 
     def update(self, dt, inp):
@@ -122,9 +118,6 @@ class GameOverScene:
         return frame
 
 
-# =========================================================================
-# 최고 점수
-# =========================================================================
 class HighScoreScene:
     def __init__(self, app):
         self.app = app
@@ -145,22 +138,21 @@ class HighScoreScene:
         return frame
 
 
-# =========================================================================
-# 칼 선택
-# =========================================================================
 class KnifeSelectScene:
     SLOT_W = SCREEN_W // len(KNIVES)
     SLOT_TOP, SLOT_BOTTOM = 45, 150
 
     def __init__(self, app):
         self.app = app
-        ids = [k["id"] for k in KNIVES]
-        self.cursor = ids.index(app.save.selected) if app.save.selected in ids else 0
+        self.cursor = 0
+        for i, k in enumerate(KNIVES):          # 지금 고른 칼에서 커서를 시작함
+            if k["id"] == app.save.selected:
+                self.cursor = i
         self.sprites = []
         for k in KNIVES:
-            sprite = scale(app.knife(k["id"]).img, 1.4)          # 선택 화면에서는 크게
+            sprite = scale(app.knife(k["id"]).img, 1.4)
             if not app.save.is_unlocked(k["id"]):
-                sprite = silhouette(sprite)
+                sprite = silhouette(sprite)                    # 잠긴 칼은 모양만 보여 줌
             self.sprites.append(sprite)
 
     def update(self, dt, inp):
@@ -169,7 +161,7 @@ class KnifeSelectScene:
         if inp.pressed("RIGHT"):
             self.cursor = (self.cursor + 1) % len(KNIVES)
         if inp.pressed("A") or inp.pressed("CENTER"):
-            self.app.save.select(KNIVES[self.cursor]["id"])       # 잠긴 칼이면 무시됨
+            self.app.save.select(KNIVES[self.cursor]["id"])       # 잠긴 칼은 select()에서 무시됨
         if inp.pressed("B"):
             return MenuScene(self.app, cursor=2)
         return None

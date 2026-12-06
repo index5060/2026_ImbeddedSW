@@ -1,9 +1,4 @@
-"""게임 실행 진입점: 메뉴부터 시작.
-
-실행:  python3 main.py            (기본 SPI 24MHz)
-       python3 main.py 48000000   (SPI 속도 지정)
-종료:  Ctrl+C
-"""
+"""실행: python3 main.py [SPI 속도], 종료: Ctrl+C"""
 import os
 import sys
 import time
@@ -18,15 +13,14 @@ from scenes import MenuScene
 
 
 class App:
-    """모든 화면이 같이 쓰는 것들: 저장 데이터, 폰트, 그림.
-    그림은 한 번 불러오면 저장해 두고 다시 쓴다 (해결책 1)."""
+    """모든 화면이 같이 쓰는 데이터. 그림은 한 번만 불러오고 재사용함"""
 
     def __init__(self):
         self.save = SaveData()
         self.fonts = make_fonts()
         self.spark = load_spark()
-        self.knives = {}             # 칼 id → Knife
-        self.targets = {}            # (파일 이름, 크기) → 과녁 그림
+        self.knives = {}             # 칼 id: Knife
+        self.targets = {}            # (파일 이름, 크기): 과녁 그림
 
     def knife(self, knife_id):
         if knife_id not in self.knives:
@@ -40,31 +34,36 @@ class App:
         return self.targets[key]
 
     def target_pieces(self, filename, size):
-        """과녁이 부서질 때 쓸 조각 그림들: normal1.png → normal1_1_break.png, normal1_2_break.png, ...
-        조각 파일이 하나도 없으면 과녁 그림 통째로 한 조각."""
+        """이름_1_break.png부터 번호가 끊길 때까지 조각 그림을 불러옴"""
         name = filename[:-len(".png")]
         pieces = []
         n = 1
         while os.path.exists(os.path.join(TARGET_DIR, f"{name}_{n}_break.png")):
             pieces.append(self.target_image(f"{name}_{n}_break.png", size))
             n += 1
-        return pieces or [self.target_image(filename, size)]
+        if len(pieces) == 0:                 # 조각 그림이 없으면 과녁이 통째로 날아감
+            pieces.append(self.target_image(filename, size))
+        return pieces
 
 
 def main():
-    baudrate = int(sys.argv[1]) if len(sys.argv) > 1 else 24_000_000
+    baudrate = 24_000_000
+    if len(sys.argv) > 1:
+        baudrate = int(sys.argv[1])
     disp = init_display(baudrate)
     inp = Input()
     app = App()
     scene = MenuScene(app)
 
     last = time.perf_counter()
-    fps_timer, frames = last, 0
+    fps_timer = last
+    frames = 0
     print(f"SPI {baudrate / 1e6:.0f} MHz. Ctrl+C로 종료")
     try:
         while True:
             now = time.perf_counter()
-            dt = min(now - last, 0.1)      # 순간 멈칫해도 한 번에 너무 많이 진행되지 않게
+            # 잠깐 멈췄다 돌아와도 칼이 한 번에 멀리 날아가지 않게 최대 0.1초로 제한함
+            dt = min(now - last, 0.1)
             last = now
 
             inp.poll()
@@ -73,13 +72,14 @@ def main():
                 scene = next_scene
             disp.image(scene.draw())
 
-            # 1초마다 FPS 출력 → 최적화 전/후 비교용
+            # 최적화 전후 비교용으로 1초마다 FPS를 출력함
             frames += 1
             if now - fps_timer >= 1.0:
                 print(f"FPS: {frames / (now - fps_timer):.1f}")
-                fps_timer, frames = now, 0
+                fps_timer = now
+                frames = 0
     except KeyboardInterrupt:
-        disp.image(Image.new("RGB", (SCREEN_W, SCREEN_H)))   # 종료 시 화면 검게
+        disp.image(Image.new("RGB", (SCREEN_W, SCREEN_H)))   # 마지막 화면이 남지 않게 지움
         print("\n종료")
 
 
