@@ -18,7 +18,7 @@
 ## 🎬 플레이 영상
 
 
-[![Video Label](http://img.youtube.com/vi/'4QmOsHLVdFk'/0.jpg)](https://youtu.be/'4QmOsHLVdFk')
+[![Knife Throw 게임 시연 영상](https://img.youtube.com/vi/4QmOsHLVdFk/maxresdefault.jpg)](https://youtu.be/4QmOsHLVdFk)
 
 
 ---
