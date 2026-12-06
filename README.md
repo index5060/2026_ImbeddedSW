@@ -18,7 +18,8 @@
 ## 🎬 플레이 영상
 
 
-https://youtu.be/4QmOsHLVdFk
+[![Video Label](http://img.youtube.com/vi/'4QmOsHLVdFk'/0.jpg)](https://youtu.be/'4QmOsHLVdFk')
+
 
 ---
 
